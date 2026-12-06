@@ -43,17 +43,10 @@ class DiscoverAdsFilterModule : XposedModule() {
         val prefs = getRemotePreferences(SettingsPrefs.GROUP)
         loadHookPrefs(prefs)
 
-        try {
-            val attach =
-                Application::class.java.getDeclaredMethod("attach", Context::class.java)
-            attach.isAccessible = true
-            deoptimize(attach)
-            hook(attach).intercept(BootstrapHooker(param.classLoader, prefs, proc))
-        } catch (e: Exception) {
-            Logger.log(Log.ERROR, "failed: bootstrap hook", e)
-        } catch (e: LinkageError) {
-            Logger.log(Log.ERROR, "failed: bootstrap hook", e)
-        }
+        val attach = Application::class.java.getDeclaredMethod("attach", Context::class.java)
+        attach.isAccessible = true
+        deoptimize(attach)
+        hook(attach).intercept(BootstrapHooker(param.classLoader, prefs, proc))
     }
 
     companion object {
