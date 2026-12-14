@@ -1,0 +1,4 @@
+- Threads posts are hidden by default, with a dashboard switch to keep them
+- Diagnostics shows scan progress as soon as a manual scan starts
+- Status card and logo animations do less work per frame
+- Updated Kotlin and Compose
