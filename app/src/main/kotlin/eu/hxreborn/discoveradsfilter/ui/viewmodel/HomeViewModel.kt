@@ -69,12 +69,7 @@ class HomeViewModel(
     private val shareStripSourceLineFlow = MutableStateFlow(false)
     private val shareCustomLineFlow = MutableStateFlow<String?>(null)
     private val newsRulesFlow = MutableStateFlow<List<NewsRule>>(emptyList())
-    private val launcherIconHiddenFlow =
-        MutableStateFlow(
-            runCatching { !isLauncherIconVisible(app) }
-                .onFailure { Log.w(TAG, "launcher icon state read failed", it) }
-                .getOrDefault(false),
-        )
+    private val launcherIconHiddenFlow = MutableStateFlow(false)
     private val verifyFlow = MutableStateFlow<VerifyUiState?>(null)
     private val moduleStatusFlow = MutableStateFlow(ModuleStatus.Inactive)
     private val frameworkFlow = MutableStateFlow<FrameworkInfo?>(null)
@@ -370,6 +365,10 @@ class HomeViewModel(
     }
 
     private suspend fun initialize() {
+        launcherIconHiddenFlow.value =
+            runCatching { !isLauncherIconVisible(app) }
+                .onFailure { Log.w(TAG, "launcher icon state read failed", it) }
+                .getOrDefault(false)
         verboseFlow.value = repo.read(SettingsPrefs.verbose)
         filterAdsFlow.value = repo.read(SettingsPrefs.filterAds)
         expressiveLoadingIndicatorFlow.value = repo.read(SettingsPrefs.expressiveLoadingIndicator)
