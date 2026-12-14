@@ -7,6 +7,8 @@ object SettingsPrefs {
 
     val filterAds = boolPref("filter_ads", true)
 
+    val hideThreads = boolPref("hide_threads", true)
+
     val expressiveLoadingIndicator = boolPref("expressive_loading_indicator", false)
 
     val autoRecoveryOnUpdate = boolPref("auto_recovery_on_update", false)
@@ -32,6 +34,7 @@ object SettingsPrefs {
         listOf(
             verbose,
             filterAds,
+            hideThreads,
             expressiveLoadingIndicator,
             autoRecoveryOnUpdate,
             shareOriginalLink,

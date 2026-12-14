@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhonelinkErase
@@ -69,7 +70,7 @@ import eu.hxreborn.discoveradsfilter.ui.util.shapeForPosition
 import eu.hxreborn.discoveradsfilter.ui.viewmodel.HomeViewModel
 import me.zhanghai.compose.preference.TextFieldPreference
 
-private const val FEED_ROW_COUNT = 3
+private const val FEED_ROW_COUNT = 4
 private const val SHARING_ROW_COUNT = 3
 private const val APP_ROW_COUNT = 4
 
@@ -160,9 +161,20 @@ private fun LazyListScope.dashboardReadyItems(
             modifier = Modifier.groupRow(0),
         )
     }
+    item(key = "hide_threads", contentType = "switch") {
+        SwitchRow(
+            shape = shapeForPosition(FEED_ROW_COUNT, 1),
+            icon = Icons.Outlined.Forum,
+            title = stringResource(R.string.pref_hide_threads_title),
+            summary = stringResource(R.string.pref_hide_threads_summary),
+            checked = ready.hideThreads,
+            onCheckedChange = actions.onHideThreadsChange,
+            modifier = Modifier.groupRow(1),
+        )
+    }
     item(key = "news_rules", contentType = "navigation") {
         NavigationRow(
-            shape = shapeForPosition(FEED_ROW_COUNT, 1),
+            shape = shapeForPosition(FEED_ROW_COUNT, 2),
             icon = Icons.Outlined.FilterAlt,
             title = stringResource(R.string.pref_news_rules_title),
             summary =
@@ -176,18 +188,18 @@ private fun LazyListScope.dashboardReadyItems(
                     )
                 },
             onClick = { onNavigate(Destination.NewsRules) },
-            modifier = Modifier.groupRow(1),
+            modifier = Modifier.groupRow(2),
         )
     }
     item(key = "expressive_loading_indicator", contentType = "switch") {
         SwitchRow(
-            shape = shapeForPosition(FEED_ROW_COUNT, 2),
+            shape = shapeForPosition(FEED_ROW_COUNT, 3),
             icon = Icons.Outlined.Refresh,
             title = stringResource(R.string.pref_expressive_loading_indicator_title),
             summary = stringResource(R.string.pref_expressive_loading_indicator_summary),
             checked = ready.expressiveLoadingIndicator,
             onCheckedChange = actions.onExpressiveLoadingIndicatorChange,
-            modifier = Modifier.groupRow(2),
+            modifier = Modifier.groupRow(3),
         )
     }
 
@@ -337,6 +349,7 @@ private val NoOpActions =
     HomeActions(
         onVerboseChange = {},
         onFilterAdsChange = {},
+        onHideThreadsChange = {},
         onExpressiveLoadingIndicatorChange = {},
         onAutoRecoveryChange = {},
         onShareOriginalLinkChange = {},

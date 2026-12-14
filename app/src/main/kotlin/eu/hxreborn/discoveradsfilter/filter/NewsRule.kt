@@ -43,6 +43,15 @@ object NewsRules {
             encodeDefaults = true
         }
 
+    val threadsPosts =
+        NewsRule(
+            id = "builtin-threads",
+            pattern = """^threads\.(com|net)$""",
+            scope = RuleScope.Source,
+            match = RuleMatch.Regex,
+            label = "Threads posts",
+        )
+
     fun defaults(): List<NewsRule> =
         listOf(
             preset(

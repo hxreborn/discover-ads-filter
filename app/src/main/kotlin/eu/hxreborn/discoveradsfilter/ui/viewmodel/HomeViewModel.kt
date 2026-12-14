@@ -63,6 +63,7 @@ class HomeViewModel(
 
     private val verboseFlow = MutableStateFlow(false)
     private val filterAdsFlow = MutableStateFlow(true)
+    private val hideThreadsFlow = MutableStateFlow(true)
     private val expressiveLoadingIndicatorFlow = MutableStateFlow(false)
     private val autoRecoveryFlow = MutableStateFlow(false)
     private val shareOriginalLinkFlow = MutableStateFlow(false)
@@ -108,17 +109,23 @@ class HomeViewModel(
             ShareToggles(shareOriginalLink, shareStripSourceLine, shareCustomLine)
         }
 
+    private val feedTogglesFlow =
+        combine(filterAdsFlow, hideThreadsFlow) { filterAds, hideThreads ->
+            FeedToggles(filterAds, hideThreads)
+        }
+
     private val togglesFlow =
         combine(
             verboseFlow,
-            filterAdsFlow,
+            feedTogglesFlow,
             autoRecoveryFlow,
             shareTogglesFlow,
             expressiveLoadingIndicatorFlow,
-        ) { verbose, filterAds, autoRecovery, share, expressiveLoadingIndicator ->
+        ) { verbose, feed, autoRecovery, share, expressiveLoadingIndicator ->
             Toggles(
                 verbose = verbose,
-                filterAds = filterAds,
+                filterAds = feed.filterAds,
+                hideThreads = feed.hideThreads,
                 expressiveLoadingIndicator = expressiveLoadingIndicator,
                 autoRecovery = autoRecovery,
                 shareOriginalLink = share.shareOriginalLink,
@@ -141,6 +148,7 @@ class HomeViewModel(
                 HomeUiState.Ready(
                     verbose = toggles.verbose,
                     filterAds = toggles.filterAds,
+                    hideThreads = toggles.hideThreads,
                     expressiveLoadingIndicator = toggles.expressiveLoadingIndicator,
                     autoRecoveryOnUpdate = toggles.autoRecovery,
                     shareOriginalLink = toggles.shareOriginalLink,
@@ -166,6 +174,10 @@ class HomeViewModel(
             onFilterAdsChange = { value ->
                 repo.save(SettingsPrefs.filterAds, value)
                 filterAdsFlow.value = value
+            },
+            onHideThreadsChange = { value ->
+                repo.save(SettingsPrefs.hideThreads, value)
+                hideThreadsFlow.value = value
             },
             onAutoRecoveryChange = { value ->
                 if (!value) {
@@ -371,6 +383,7 @@ class HomeViewModel(
                 .getOrDefault(false)
         verboseFlow.value = repo.read(SettingsPrefs.verbose)
         filterAdsFlow.value = repo.read(SettingsPrefs.filterAds)
+        hideThreadsFlow.value = repo.read(SettingsPrefs.hideThreads)
         expressiveLoadingIndicatorFlow.value = repo.read(SettingsPrefs.expressiveLoadingIndicator)
         autoRecoveryFlow.value = repo.read(SettingsPrefs.autoRecoveryOnUpdate)
         shareOriginalLinkFlow.value = repo.read(SettingsPrefs.shareOriginalLink)
@@ -558,11 +571,17 @@ class HomeViewModel(
 private data class Toggles(
     val verbose: Boolean,
     val filterAds: Boolean,
+    val hideThreads: Boolean,
     val expressiveLoadingIndicator: Boolean,
     val autoRecovery: Boolean,
     val shareOriginalLink: Boolean,
     val shareStripSourceLine: Boolean,
     val shareCustomLine: String?,
+)
+
+private data class FeedToggles(
+    val filterAds: Boolean,
+    val hideThreads: Boolean,
 )
 
 private data class ShareToggles(

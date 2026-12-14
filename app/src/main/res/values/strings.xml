@@ -64,6 +64,8 @@
 
     <string name="pref_filter_ads_title">Hide sponsored cards</string>
     <string name="pref_filter_ads_summary">Remove ads from the Discover feed</string>
+    <string name="pref_hide_threads_title">Hide Threads posts</string>
+    <string name="pref_hide_threads_summary">Remove posts from threads.com</string>
     <string name="pref_share_original_link_title">Replace share.google links</string>
     <string name="pref_share_original_link_summary">Uses the article\'s own link</string>
     <string name="pref_share_strip_source_title">Link only</string>

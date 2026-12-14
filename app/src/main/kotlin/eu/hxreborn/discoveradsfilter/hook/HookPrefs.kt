@@ -74,7 +74,7 @@ internal fun loadHookPrefs(prefs: SharedPreferences) {
                         shareCustomLine = SettingsPrefs.shareCustomLine.read(src).orEmpty()
                     }
 
-                    SettingsPrefs.newsRules.key -> {
+                    SettingsPrefs.newsRules.key, SettingsPrefs.hideThreads.key -> {
                         newsRules = compileNewsRules(src)
                         StreamSliceFilterHook.resetFilterState()
                     }
@@ -86,7 +86,14 @@ internal fun loadHookPrefs(prefs: SharedPreferences) {
     }
 }
 
+private val threadsRule = CompiledRule(NewsRules.threadsPosts)
+
 private fun compileNewsRules(prefs: SharedPreferences): List<CompiledRule> {
+    val userRules = compileUserRules(prefs)
+    return if (SettingsPrefs.hideThreads.read(prefs)) userRules + threadsRule else userRules
+}
+
+private fun compileUserRules(prefs: SharedPreferences): List<CompiledRule> {
     val raw = SettingsPrefs.newsRules.read(prefs)
     if (raw.isNullOrBlank()) return emptyList()
     val rules = NewsRules.decode(raw)
