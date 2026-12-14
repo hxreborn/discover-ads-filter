@@ -131,7 +131,9 @@ internal fun DiagnosticsScreenContent(
         if (manualRunning) showManualProgressThisVisit = true
     }
 
-    val showProgress = showManualProgressThisVisit && (manualRunning || state.scanProgress.isNotEmpty())
+    val showProgress =
+        (showManualProgressThisVisit || manualRunning) &&
+            (manualRunning || state.scanProgress.isNotEmpty())
 
     SettingsDetailScaffold(
         title = stringResource(R.string.nav_diagnostics),
