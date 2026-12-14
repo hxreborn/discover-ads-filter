@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -185,16 +187,12 @@ fun StatusCard(
     val isInactive = state.moduleStatus == ModuleStatus.Inactive
     val problem = content.badge == BadgeKind.Problem
     val attention = content.badge == BadgeKind.Attention
-    val containerColor by animateColorAsState(
-        targetValue =
-            when {
-                problem -> colors.errorContainer
-                attention -> colors.secondaryContainer
-                else -> colors.surfaceContainerHigh
-            },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "statusContainer",
-    )
+    val containerColor =
+        when {
+            problem -> colors.errorContainer
+            attention -> colors.secondaryContainer
+            else -> colors.surfaceContainerHigh
+        }
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val context = LocalContext.current
     val restartLabel = stringResource(R.string.action_restart_app)
@@ -221,10 +219,10 @@ fun StatusCard(
                 Modifier
             }
         }
-    Surface(
+    AnimatedStatusSurface(
+        targetColor = containerColor,
         modifier = modifier.fillMaxWidth().padding(horizontal = Tokens.ScreenMargin),
         shape = shape,
-        color = containerColor,
     ) {
         Column(modifier = clickable) {
             AnimatedContent(
@@ -281,6 +279,26 @@ fun StatusCard(
             }
         }
     }
+}
+
+@Composable
+private fun AnimatedStatusSurface(
+    targetColor: Color,
+    modifier: Modifier,
+    shape: Shape,
+    content: @Composable () -> Unit,
+) {
+    val containerColor by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "statusContainer",
+    )
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = containerColor,
+        content = content,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
