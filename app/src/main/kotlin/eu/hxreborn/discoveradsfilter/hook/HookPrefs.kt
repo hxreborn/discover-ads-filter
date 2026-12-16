@@ -45,11 +45,13 @@ internal fun loadHookPrefs(prefs: SharedPreferences) {
                 when (key) {
                     null -> {
                         loadHookPrefs(src)
+                        StreamSliceFilterHook.resetFilterState()
+                        if (verbose) StreamSliceFilterHook.resetDiagnostics()
                     }
 
                     SettingsPrefs.verbose.key -> {
                         verbose = SettingsPrefs.verbose.read(src)
-                        if (verbose) StreamSliceFilterHook.resetKeyDump()
+                        if (verbose) StreamSliceFilterHook.resetDiagnostics()
                     }
 
                     SettingsPrefs.filterAds.key -> {

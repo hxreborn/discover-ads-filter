@@ -9,37 +9,28 @@ import eu.hxreborn.discoveradsfilter.module
 import eu.hxreborn.discoveradsfilter.util.Logger
 import eu.hxreborn.discoveradsfilter.util.ObjectStrings
 import io.github.libxposed.api.XposedInterface
-import java.lang.reflect.Field
-import java.lang.reflect.Modifier
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 object StreamSliceFilterHook {
-    private const val CONTENT_ID_FIELD = "f122746b"
+    private const val AD_NAMESPACE_TOKEN = "feedads"
     private const val CARD_NAME_DEPTH = 4
     private const val CARD_NAME_NODES = 300
-    private const val MAX_NEWS_DECISIONS = 2000
+    private const val SNAPSHOT_SLOTS = 8
 
-    private val adClusterTokens = setOf("feedads")
-
-    private val decisionCache = ConcurrentHashMap<String, Boolean>()
     private val countedAdKeys = ConcurrentHashMap.newKeySet<String>()
     private val countedNewsKeys = ConcurrentHashMap.newKeySet<String>()
-    private val newsDecisions = ConcurrentHashMap<String, Boolean>()
 
-    private val contentIdFieldCache = ConcurrentHashMap<Class<*>, Field>()
-    private val noContentIdClasses = ConcurrentHashMap.newKeySet<Class<*>>()
-    private val stringFieldsCache = ConcurrentHashMap<Class<*>, List<Field>>()
-    private val nonSliceClasses = ConcurrentHashMap.newKeySet<Class<*>>()
+    private val keylessClasses = ConcurrentHashMap.newKeySet<Class<*>>()
+    private val loggedNamespaces = ConcurrentHashMap.newKeySet<String>()
 
     private class Snapshot(
-        val fingerprint: Long,
-        val list: List<Any?>?,
+        val source: List<*>,
+        val filtered: List<*>,
     )
 
     @Volatile
-    private var snapshot: Snapshot? = null
+    private var snapshots: List<Snapshot> = emptyList()
 
     fun install(
         loader: ClassLoader,
@@ -72,14 +63,16 @@ object StreamSliceFilterHook {
     @Volatile
     private var warnedUnreadableCard = false
 
-    internal fun resetKeyDump() {
+    internal fun resetDiagnostics() {
         keysDumped.set(false)
+        loggedNamespaces.clear()
+        snapshots = emptyList()
+        keylessClasses.forEach(::logKeylessClass)
     }
 
     internal fun resetFilterState() {
-        newsDecisions.clear()
         FeedContentStore.reset()
-        snapshot = null
+        snapshots = emptyList()
     }
 
     private fun dumpKeysOnce(items: List<*>) {
@@ -89,7 +82,7 @@ object StreamSliceFilterHook {
                 .mapIndexed { i, item ->
                     val cls = item?.javaClass?.simpleName ?: "null"
                     val key = item?.let(::stableItemKey) ?: "<no-key>"
-                    val card = item?.let(::cardTextFor)
+                    val card = item?.let { cardTextFor(cardNames(it)) }
                     "  [$i] $cls → $key\n" +
                         "        source=${card?.source} title=${card?.headline}"
                 }.joinToString("\n", prefix = "item key dump (${items.size} items):\n")
@@ -102,14 +95,20 @@ object StreamSliceFilterHook {
         val filtered = ArrayList<Any?>(items.size)
         for (item in items) {
             val key = item?.let(::stableItemKey)
-            if (key != null && filterAds && isAdItem(key)) {
+            if (item == null || key == null) {
+                filtered += item
+                continue
+            }
+            val names = lazy(LazyThreadSafetyMode.NONE) { cardNamesOrEmpty(item) }
+            if (verbose) logNamespaces(key, names.value)
+            if (filterAds && (isAdName(key) || names.value.any(::isAdName))) {
                 if (countedAdKeys.add(key)) {
                     newAds++
                     Logger.debug { "blocked ad key=$key" }
                 }
                 continue
             }
-            if (item != null && key != null && hiddenByRules(item, key)) {
+            if (hiddenByRules(names)) {
                 if (countedNewsKeys.add(key)) newNews++
                 continue
             }
@@ -127,25 +126,28 @@ object StreamSliceFilterHook {
             val items = result as? List<*> ?: return result
             if (items.isEmpty()) return result
 
-            val fp = fastFingerprint(items)
-            snapshot?.takeIf { it.fingerprint == fp }?.let { return it.list ?: result }
+            snapshots.firstOrNull { it.source === items }?.let { return it.filtered }
 
             dumpKeysOnce(items)
 
-            val filtered = buildFilteredList(items)
-            snapshot = Snapshot(fp, filtered)
-            return filtered ?: result
+            val filtered = buildFilteredList(items) ?: items
+            snapshots = (listOf(Snapshot(items, filtered)) + snapshots).take(SNAPSHOT_SLOTS)
+            return filtered
         }
     }
 
-    private fun cardTextFor(item: Any): CardText? {
-        val names =
-            ObjectStrings.collect(
-                listOf(item),
-                CARD_NAME_DEPTH,
-                CARD_NAME_NODES,
-                FeedContentStore.CARD_PREFIX,
-            )
+    private fun cardNames(item: Any): List<String> =
+        ObjectStrings.collect(
+            listOf(item),
+            CARD_NAME_DEPTH,
+            CARD_NAME_NODES,
+            FeedContentStore.CARD_PREFIX,
+        )
+
+    private fun cardNamesOrEmpty(item: Any): List<String> =
+        runCatching { cardNames(item) }.getOrDefault(emptyList())
+
+    private fun cardTextFor(names: List<String>): CardText? {
         val card = names.firstNotNullOfOrNull(FeedContentStore::cardText)
         if (card == null && names.isNotEmpty() && !warnedUnreadableCard) {
             warnedUnreadableCard = true
@@ -154,83 +156,49 @@ object StreamSliceFilterHook {
         return card
     }
 
-    private fun hiddenByRules(
-        item: Any,
-        key: String,
-    ): Boolean {
+    private fun hiddenByRules(names: Lazy<List<String>>): Boolean {
         val rules = newsRules
         if (rules.isEmpty()) return false
-        newsDecisions[key]?.let { return it }
-        val card = runCatching { cardTextFor(item) }.getOrNull() ?: return false
+        val card = runCatching { cardTextFor(names.value) }.getOrNull() ?: return false
         val hidden = NewsFilter.shouldHide(rules, card)
         if (hidden) {
             Logger.debug { "hidden news source=${card.source} title=${card.headline}" }
         }
-        if (newsDecisions.size > MAX_NEWS_DECISIONS) newsDecisions.clear()
-        newsDecisions[key] = hidden
         return hidden
     }
 
-    private fun isAdItem(key: String): Boolean {
-        decisionCache[key]?.let { return it }
-        val lower = key.lowercase(Locale.ROOT)
-        val isAd = adClusterTokens.any { it in lower }
-        decisionCache[key] = isAd
-        return isAd
+    private fun isAdName(name: String): Boolean =
+        name.contains(AD_NAMESPACE_TOKEN, ignoreCase = true)
+
+    private fun logNamespaces(
+        key: String,
+        names: List<String>,
+    ) {
+        logNamespace(key)
+        names.forEach(::logNamespace)
+    }
+
+    private fun logNamespace(name: String) {
+        val end = name.lastIndexOf("::")
+        if (end <= 0) return
+        val namespace = name.substring(0, end)
+        if (loggedNamespaces.add(namespace)) Logger.log(Log.INFO, "feed namespace $namespace")
     }
 
     private fun stableItemKey(item: Any): String? {
         val cls = item.javaClass
-        if (cls in nonSliceClasses) return null
+        if (cls in keylessClasses) return null
 
-        contentId(item, cls)?.let { return it }
-
-        val fields = stringFieldsCache.computeIfAbsent(cls) { resolveStringFields(cls) }
+        val fields = ObjectStrings.fieldsOf(cls)
         val value =
             fields.firstNotNullOfOrNull { f ->
                 runCatching { f.get(item) as? String }.getOrNull()?.takeIf { it.isNotBlank() }
             }
-        if (value == null) nonSliceClasses.add(cls)
+        if (value == null && keylessClasses.add(cls) && verbose) logKeylessClass(cls)
         return value?.let { "${cls.simpleName}#$it" }
     }
 
-    private fun contentId(
-        item: Any,
-        cls: Class<*>,
-    ): String? {
-        if (cls in noContentIdClasses) return null
-        val field =
-            contentIdFieldCache[cls] ?: run {
-                val found = findContentIdField(cls)
-                if (found == null) {
-                    noContentIdClasses.add(cls)
-                    return null
-                }
-                contentIdFieldCache[cls] = found
-                found
-            }
-        return runCatching { field.get(item) as? String }.getOrNull()?.takeIf { it.isNotBlank() }
-    }
-
-    private fun findContentIdField(start: Class<*>): Field? =
-        generateSequence(start) { it.superclass.takeIf { c -> c != Any::class.java } }
-            .mapNotNull { cls -> cls.declaredFields.find { it.name == CONTENT_ID_FIELD } }
-            .firstOrNull()
-            ?.also { it.isAccessible = true }
-
-    private fun resolveStringFields(cls: Class<*>): List<Field> =
-        generateSequence(cls) { it.superclass.takeIf { c -> c != Any::class.java } }
-            .flatMap { it.declaredFields.asSequence() }
-            .filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }
-            .filter { runCatching { it.isAccessible = true }.isSuccess }
-            .toList()
-
-    private fun fastFingerprint(items: List<*>): Long {
-        val step = (items.size / 3).coerceAtLeast(1)
-        return (0 until items.size step step)
-            .take(4)
-            .fold(items.size.toLong()) { acc, i ->
-                acc * 31L + System.identityHashCode(items[i])
-            }
+    private fun logKeylessClass(cls: Class<*>) {
+        Logger.log(Log.INFO, "feed item without key class=${cls.name}")
     }
 }

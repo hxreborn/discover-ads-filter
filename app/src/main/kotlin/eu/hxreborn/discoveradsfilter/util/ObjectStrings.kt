@@ -58,7 +58,7 @@ object ObjectStrings {
             }
             val cls = value.javaClass
             if (cls.isArray || isRuntimeClass(cls)) continue
-            fieldCache.computeIfAbsent(cls, ::declaredFields).forEach { field ->
+            fieldsOf(cls).forEach { field ->
                 runCatching { field.get(value) }.getOrNull()?.let { queue += it to depth + 1 }
             }
         }
@@ -70,6 +70,8 @@ object ObjectStrings {
             cls.name.startsWith("kotlin.") ||
             cls.name.startsWith("android.") ||
             cls.name.startsWith("androidx.")
+
+    fun fieldsOf(cls: Class<*>): List<Field> = fieldCache.computeIfAbsent(cls, ::declaredFields)
 
     private fun declaredFields(cls: Class<*>): List<Field> =
         generateSequence(cls) { it.superclass.takeIf { c -> c != Any::class.java } }
