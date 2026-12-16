@@ -2,6 +2,7 @@ package eu.hxreborn.discoveradsfilter.hook
 
 import android.app.Activity
 import android.content.Intent
+import android.content.IntentSender
 import android.net.Uri
 import android.util.Log
 import eu.hxreborn.discoveradsfilter.discovery.MethodRef
@@ -56,16 +57,19 @@ object ShareLinkHook {
                 Logger.log(Log.WARN, "failed to rehydrate $ref: ${e.message}")
                 return false
             }
-        val chooser =
-            Intent::class.java.getDeclaredMethod(
-                "createChooser",
-                Intent::class.java,
-                CharSequence::class.java,
+        val intent = Intent::class.java
+        val title = CharSequence::class.java
+        val choosers =
+            listOf(
+                intent.getDeclaredMethod("createChooser", intent, title),
+                intent.getDeclaredMethod("createChooser", intent, title, IntentSender::class.java),
             )
         module.deoptimize(builder)
-        module.deoptimize(chooser)
         module.hook(builder).intercept(ShareBuilderHooker)
-        module.hook(chooser).intercept(ChooserHooker)
+        for (chooser in choosers) {
+            module.deoptimize(chooser)
+            module.hook(chooser).intercept(ChooserHooker)
+        }
         Logger.log(Log.INFO, "hooked $ref proc=$processName")
         return true
     }
@@ -155,11 +159,12 @@ object ShareLinkHook {
             Logger.debug { "web page share $shared -> $pageUrl" }
         }
         val custom = shareCustomLine.trim()
-        out[1] =
+        val sourceIndex = out.lastIndex - 1
+        out[sourceIndex] =
             when {
                 shareStripSourceLine -> null
                 custom.isNotEmpty() -> custom
-                else -> out[1]
+                else -> out[sourceIndex]
             }
         return out
     }

@@ -13,7 +13,13 @@ object DexKitResolver {
     private const val MAX_CARD_PROCESSOR_METHODS = 120
     private const val CLINIT = "<clinit>"
     private const val TYPE_STRING = "java.lang.String"
+    private const val TYPE_URI = "android.net.Uri"
     private const val CUSTOM_TAB_SHARE_LINK_SOURCE = "share-sdl-aga-3p"
+    private val CUSTOM_TAB_SHARE_PARAMS =
+        listOf(
+            listOf(TYPE_URI, TYPE_STRING, "android.content.IntentSender"),
+            listOf(TYPE_URI, TYPE_URI, TYPE_STRING, "android.content.IntentSender"),
+        )
     private val RUNTIME_PACKAGES = listOf("java.", "kotlin.", "android.")
     private val NON_PROTO_RETURNS = setOf("void", "java.lang.Object")
 
@@ -378,12 +384,11 @@ object DexKitResolver {
             bridge.findMethod {
                 matcher {
                     usingStrings(CUSTOM_TAB_SHARE_LINK_SOURCE)
-                    paramTypes("android.net.Uri", TYPE_STRING, "android.content.IntentSender")
                     returnType("void")
                 }
             }
         }.getOrDefault(emptyList())
-            .singleOrNull()
+            .singleOrNull { it.paramTypeNames in CUSTOM_TAB_SHARE_PARAMS }
 
     private fun findCallers(
         bridge: DexKitBridge,
