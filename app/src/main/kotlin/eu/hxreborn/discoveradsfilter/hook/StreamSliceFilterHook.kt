@@ -128,10 +128,13 @@ object StreamSliceFilterHook {
 
             snapshots.firstOrNull { it.source === items }?.let { return it.filtered }
 
+            val failedReads = FeedContentStore.failedReads
             dumpKeysOnce(items)
 
             val filtered = buildFilteredList(items) ?: items
-            snapshots = (listOf(Snapshot(items, filtered)) + snapshots).take(SNAPSHOT_SLOTS)
+            if (FeedContentStore.failedReads == failedReads) {
+                snapshots = (listOf(Snapshot(items, filtered)) + snapshots).take(SNAPSHOT_SLOTS)
+            }
             return filtered
         }
     }
