@@ -190,8 +190,9 @@ abstract class GenerateXposedModuleProp : DefaultTask() {
             author=hxreborn
             description=Filters sponsored cards from the Google Discover feed.
             minApiVersion=101
-            targetApiVersion=101
+            targetApiVersion=102
             staticScope=true
+            autoHotReload=true
             exceptionMode=protective
             """.trimIndent() + "\n",
         )

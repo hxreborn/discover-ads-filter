@@ -31,6 +31,8 @@ internal var newsRules: List<CompiledRule> = emptyList()
 
 private var prefListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
+private var listenedPrefs: SharedPreferences? = null
+
 internal fun loadHookPrefs(prefs: SharedPreferences) {
     verbose = SettingsPrefs.verbose.read(prefs)
     filterAds = SettingsPrefs.filterAds.read(prefs)
@@ -83,9 +85,18 @@ internal fun loadHookPrefs(prefs: SharedPreferences) {
                 }
             }
         runCatching { prefs.registerOnSharedPreferenceChangeListener(listener) }
-            .onSuccess { prefListener = listener }
-            .onFailure { Logger.log(Log.WARN, "failed to register pref listener: ${it.message}") }
+            .onSuccess {
+                prefListener = listener
+                listenedPrefs = prefs
+            }.onFailure { Logger.log(Log.WARN, "failed to register pref listener: ${it.message}") }
     }
+}
+
+internal fun unregisterHookPrefs() {
+    val listener = prefListener ?: return
+    listenedPrefs?.unregisterOnSharedPreferenceChangeListener(listener)
+    prefListener = null
+    listenedPrefs = null
 }
 
 private val threadsRule = CompiledRule(NewsRules.threadsPosts)

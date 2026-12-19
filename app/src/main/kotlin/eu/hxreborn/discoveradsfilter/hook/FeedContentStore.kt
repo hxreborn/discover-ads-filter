@@ -42,6 +42,14 @@ object FeedContentStore {
         misses.clear()
     }
 
+    fun close() {
+        stores = emptyList()
+        connections.keys.toList().forEach { path ->
+            connections.remove(path)?.let { db -> runCatching { db.close() } }
+        }
+        reset()
+    }
+
     fun cardText(name: String): CardText? {
         cache[name]?.let { return it }
         if (name in misses) return null

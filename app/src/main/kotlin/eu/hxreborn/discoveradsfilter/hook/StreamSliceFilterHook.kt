@@ -67,6 +67,18 @@ object StreamSliceFilterHook {
         return true
     }
 
+    fun countedAdKeysCopy(): HashSet<String> = HashSet(countedAdKeys)
+
+    fun countedNewsKeysCopy(): HashSet<String> = HashSet(countedNewsKeys)
+
+    fun restoreCountedKeys(
+        ads: Collection<String>,
+        news: Collection<String>,
+    ) {
+        countedAdKeys += ads
+        countedNewsKeys += news
+    }
+
     private val keysDumped = AtomicBoolean(false)
 
     @Volatile

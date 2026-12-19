@@ -53,7 +53,7 @@ object DexKitCache {
     fun decode(raw: String): ResolvedTargets =
         json.decodeFromString(ResolvedTargets.serializer(), raw)
 
-    private fun ResolvedTargets.isUsableHookCache(): Boolean =
+    fun ResolvedTargets.isUsableHookCache(): Boolean =
         this is ResolvedTargets.Resolved && adMetadataClass != null && feedCardClass != null
 
     private fun missingReason(versionCode: Long): String =
