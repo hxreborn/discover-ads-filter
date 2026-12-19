@@ -1,0 +1,5 @@
+- Module updates apply without restarting the Google app on managers with hot reload support
+- Discover no longer gets stuck loading when the filter hides many cards
+- Sponsored cards nested inside other cards are now matched
+- Sharing keeps the original link in newer Google feeds and web pages
+- Lower memory use during long Discover sessions
