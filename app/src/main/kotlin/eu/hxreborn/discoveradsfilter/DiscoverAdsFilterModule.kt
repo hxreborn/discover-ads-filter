@@ -7,6 +7,7 @@ import android.util.Log
 import eu.hxreborn.discoveradsfilter.discovery.DexKitCache
 import eu.hxreborn.discoveradsfilter.discovery.ResolvedTargets
 import eu.hxreborn.discoveradsfilter.hook.FeedContentStore
+import eu.hxreborn.discoveradsfilter.hook.FeedWindowHook
 import eu.hxreborn.discoveradsfilter.hook.HookRecovery
 import eu.hxreborn.discoveradsfilter.hook.HookToast
 import eu.hxreborn.discoveradsfilter.hook.LoadingIndicatorHook
@@ -124,37 +125,27 @@ private class BootstrapHooker(
                 }
             }
 
-            val streamHookInstalled =
-                installHook("StreamSliceFilterHook") {
-                    StreamSliceFilterHook.install(loader, prefs, targets, proc)
-                }
-            val shareHookInstalled =
-                installHook("ShareLinkHook") {
-                    ShareLinkHook.install(loader, targets, proc)
-                }
-            val loadingHookInstalled =
-                installHook("LoadingIndicatorHook") {
-                    LoadingIndicatorHook.install(loader, targets, ctx)
-                }
-            val installed =
+            val hooks =
                 listOf(
-                    streamHookInstalled,
-                    shareHookInstalled,
-                    loadingHookInstalled,
-                ).count { it }
+                    "StreamSliceFilterHook" to {
+                        StreamSliceFilterHook.install(loader, prefs, targets, proc)
+                    },
+                    "FeedWindowHook" to { FeedWindowHook.install(loader, targets, proc) },
+                    "ShareLinkHook" to { ShareLinkHook.install(loader, targets, proc) },
+                    "LoadingIndicatorHook" to {
+                        LoadingIndicatorHook.install(loader, targets, ctx)
+                    },
+                )
             val failed =
-                buildList {
-                    if (!streamHookInstalled) add("StreamSliceFilterHook")
-                    if (!shareHookInstalled) add("ShareLinkHook")
-                    if (!loadingHookInstalled) add("LoadingIndicatorHook")
+                hooks.mapNotNull { (name, install) ->
+                    name.takeUnless { installHook(name, install) }
                 }
+            val installed = hooks.size - failed.size
             val status =
                 if (failed.isEmpty()) {
-                    "$installed/3"
+                    "$installed/${hooks.size}"
                 } else {
-                    "$installed/3 failed:${failed.joinToString(
-                        ",",
-                    )}"
+                    "$installed/${hooks.size} failed:${failed.joinToString(",")}"
                 }
             Logger.log(
                 Log.INFO,

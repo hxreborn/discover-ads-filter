@@ -97,6 +97,11 @@ fun VerifyUiState.toSymbolSections(): List<SymbolSection> {
                     value = targets?.refreshProgressMethod?.toString(),
                     status = targets?.refreshProgressMethod?.className.toSymbolStatus(),
                 ),
+                SymbolRow(
+                    name = "Feed window",
+                    value = targets?.feedWindow?.toString(),
+                    status = targets?.feedWindow?.sizeFieldName.toSymbolStatus(),
+                ),
             ),
         ),
     )

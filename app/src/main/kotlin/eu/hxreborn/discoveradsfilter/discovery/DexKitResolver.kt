@@ -15,6 +15,8 @@ object DexKitResolver {
     private const val TYPE_STRING = "java.lang.String"
     private const val TYPE_URI = "android.net.Uri"
     private const val CUSTOM_TAB_SHARE_LINK_SOURCE = "share-sdl-aga-3p"
+    private const val NO_VISIBLE_CONTENT_LOG = "No visible content when scrolling down."
+    private const val ANCHORED_WINDOW_TO_STRING = "AnchoredRangeRequest(size="
     private val CUSTOM_TAB_SHARE_PARAMS =
         listOf(
             listOf(TYPE_URI, TYPE_STRING, "android.content.IntentSender"),
@@ -116,6 +118,9 @@ object DexKitResolver {
         val refreshProgressMethod = runCatching { findRefreshProgressMethod(bridge) }.getOrNull()
         onStep?.invoke("Refresh indicator", refreshProgressMethod?.toString())
 
+        val feedWindow = runCatching { findFeedWindow(bridge) }.getOrNull()
+        onStep?.invoke("Feed window", feedWindow?.toString())
+
         if (processors.isEmpty()) {
             return ResolvedTargets.Missing(
                 "found proto classes and fields but no card-processor methods reading $adMetaField",
@@ -135,6 +140,7 @@ object DexKitResolver {
             customTabShortLinkFieldName = customTabShortLinkField,
             customTabShareCallers = customTabShareCallers,
             refreshProgressMethod = refreshProgressMethod,
+            feedWindow = feedWindow,
         )
     }
 
@@ -434,6 +440,25 @@ object DexKitResolver {
                 }
             }.singleOrNull()
             ?.let(::toMethodRef)
+    }
+
+    private fun findFeedWindow(bridge: DexKitBridge): FeedWindowRef? {
+        val method =
+            bridge
+                .findMethod { matcher { usingStrings = listOf(NO_VISIBLE_CONTENT_LOG) } }
+                .singleOrNull() ?: return null
+        val request =
+            bridge
+                .findClass { matcher { usingStrings = listOf(ANCHORED_WINDOW_TO_STRING) } }
+                .singleOrNull() ?: return null
+        if (method.returnTypeName != request.name &&
+            method.returnTypeName != request.superClass?.name
+        ) {
+            return null
+        }
+        val sizeField =
+            request.fields.singleOrNull { it.typeName == "int" && !it.isStatic } ?: return null
+        return FeedWindowRef(toMethodRef(method), request.name, sizeField.name)
     }
 
     private val FieldData.isStatic: Boolean

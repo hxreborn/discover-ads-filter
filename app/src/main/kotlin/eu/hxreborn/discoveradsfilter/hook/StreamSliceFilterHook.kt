@@ -11,12 +11,14 @@ import eu.hxreborn.discoveradsfilter.util.ObjectStrings
 import io.github.libxposed.api.XposedInterface
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.ceil
 
 object StreamSliceFilterHook {
     private const val AD_NAMESPACE_TOKEN = "feedads"
     private const val CARD_NAME_DEPTH = 4
     private const val CARD_NAME_NODES = 300
     private const val SNAPSHOT_SLOTS = 8
+    private const val MAX_WINDOW_SCALE = 6f
 
     private val countedAdKeys = ConcurrentHashMap.newKeySet<String>()
     private val countedNewsKeys = ConcurrentHashMap.newKeySet<String>()
@@ -31,6 +33,13 @@ object StreamSliceFilterHook {
 
     @Volatile
     private var snapshots: List<Snapshot> = emptyList()
+
+    val windowScale: Float
+        get() =
+            snapshots
+                .maxOfOrNull { it.source.size.toFloat() / it.filtered.size.coerceAtLeast(1) }
+                ?.let { ceil(it * 2f) / 2f }
+                ?.coerceAtMost(MAX_WINDOW_SCALE) ?: 1f
 
     fun install(
         loader: ClassLoader,

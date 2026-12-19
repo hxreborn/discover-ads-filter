@@ -21,6 +21,7 @@ sealed interface ResolvedTargets {
         val customTabShortLinkFieldName: String? = null,
         val customTabShareCallers: List<MethodRef> = emptyList(),
         val refreshProgressMethod: MethodRef? = null,
+        val feedWindow: FeedWindowRef? = null,
     ) : ResolvedTargets {
         override fun summary(): String =
             buildString {
@@ -43,8 +44,9 @@ sealed interface ResolvedTargets {
                 append(
                     "tabShare=${
                         customTabShareMethod?.className?.substringAfterLast('.') ?: "–"
-                    })",
+                    }, ",
                 )
+                append("window=${feedWindow?.method?.className?.substringAfterLast('.') ?: "–"})")
             }
     }
 
@@ -54,6 +56,16 @@ sealed interface ResolvedTargets {
     ) : ResolvedTargets {
         override fun summary(): String = "Missing($reason)"
     }
+}
+
+@Serializable
+data class FeedWindowRef(
+    val method: MethodRef,
+    val requestClassName: String,
+    val sizeFieldName: String,
+) {
+    override fun toString(): String =
+        "$method ${requestClassName.substringAfterLast('.')}.$sizeFieldName"
 }
 
 @Serializable
