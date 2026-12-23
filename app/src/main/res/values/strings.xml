@@ -53,7 +53,7 @@
     <string name="pref_restart_agsa_summary_root">Closes it so the filter reloads. Needs root</string>
     <string name="restart_agsa_done">Google app force closed</string>
     <string name="restart_agsa_failed">No root access</string>
-    <string name="loading_indicator_force_close_failed">No root access. Force close Google app to apply</string>
+    <string name="google_app_force_close_failed">No root access. Force close Google app to apply</string>
     <string name="restart_agsa_dialog_title">Close Google app?</string>
     <string name="restart_agsa_dialog_body">You lose anything open in it.</string>
     <string name="restart_agsa_dialog_confirm">Close</string>
@@ -127,6 +127,12 @@
     <!-- Category headers -->
     <string name="pref_category_sharing">Sharing</string>
     <string name="pref_category_feed">Discover feed</string>
+    <string name="pref_category_search">Search</string>
+    <string name="pref_filter_search_ads_title">Hide sponsored results</string>
+    <string name="pref_filter_search_ads_summary">Removes ads from search results in the Google app. Force closes Google app to apply</string>
+    <string name="pref_category_appearance">Appearance</string>
+    <string name="pref_amoled_black_title">AMOLED black theme</string>
+    <string name="pref_amoled_black_summary">Pure black backgrounds when Google uses the dark theme. Force closes Google app to apply</string>
     <string name="pref_category_app">App</string>
     <string name="diag_category_maintenance">Maintenance</string>
 

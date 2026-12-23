@@ -18,6 +18,7 @@ import eu.hxreborn.discoveradsfilter.discovery.ResolvedTargets
 import eu.hxreborn.discoveradsfilter.filter.NewsRule
 import eu.hxreborn.discoveradsfilter.filter.NewsRules
 import eu.hxreborn.discoveradsfilter.prefs.Counters
+import eu.hxreborn.discoveradsfilter.prefs.PrefSpec
 import eu.hxreborn.discoveradsfilter.prefs.SettingsPrefs
 import eu.hxreborn.discoveradsfilter.ui.state.FrameworkInfo
 import eu.hxreborn.discoveradsfilter.ui.state.HomeActions
@@ -64,7 +65,9 @@ class HomeViewModel(
     private val verboseFlow = MutableStateFlow(false)
     private val filterAdsFlow = MutableStateFlow(true)
     private val hideThreadsFlow = MutableStateFlow(true)
+    private val filterSearchAdsFlow = MutableStateFlow(true)
     private val expressiveLoadingIndicatorFlow = MutableStateFlow(false)
+    private val amoledBlackFlow = MutableStateFlow(false)
     private val autoRecoveryFlow = MutableStateFlow(false)
     private val shareOriginalLinkFlow = MutableStateFlow(false)
     private val shareStripSourceLineFlow = MutableStateFlow(false)
@@ -74,7 +77,7 @@ class HomeViewModel(
     private val verifyFlow = MutableStateFlow<VerifyUiState?>(null)
     private val moduleStatusFlow = MutableStateFlow(ModuleStatus.Inactive)
     private val frameworkFlow = MutableStateFlow<FrameworkInfo?>(null)
-    private val loadingIndicatorUpdateMutex = Mutex()
+    private val googleAppCloseMutex = Mutex()
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = _messages.receiveAsFlow()
@@ -110,8 +113,20 @@ class HomeViewModel(
         }
 
     private val feedTogglesFlow =
-        combine(filterAdsFlow, hideThreadsFlow) { filterAds, hideThreads ->
-            FeedToggles(filterAds, hideThreads)
+        combine(
+            filterAdsFlow,
+            filterSearchAdsFlow,
+            hideThreadsFlow,
+        ) { filterAds, filterSearchAds, hideThreads ->
+            FeedToggles(filterAds, filterSearchAds, hideThreads)
+        }
+
+    private val appearanceTogglesFlow =
+        combine(
+            expressiveLoadingIndicatorFlow,
+            amoledBlackFlow,
+        ) { expressiveLoadingIndicator, amoledBlack ->
+            AppearanceToggles(expressiveLoadingIndicator, amoledBlack)
         }
 
     private val togglesFlow =
@@ -120,13 +135,15 @@ class HomeViewModel(
             feedTogglesFlow,
             autoRecoveryFlow,
             shareTogglesFlow,
-            expressiveLoadingIndicatorFlow,
-        ) { verbose, feed, autoRecovery, share, expressiveLoadingIndicator ->
+            appearanceTogglesFlow,
+        ) { verbose, feed, autoRecovery, share, appearance ->
             Toggles(
                 verbose = verbose,
                 filterAds = feed.filterAds,
+                filterSearchAds = feed.filterSearchAds,
                 hideThreads = feed.hideThreads,
-                expressiveLoadingIndicator = expressiveLoadingIndicator,
+                expressiveLoadingIndicator = appearance.expressiveLoadingIndicator,
+                amoledBlack = appearance.amoledBlack,
                 autoRecovery = autoRecovery,
                 shareOriginalLink = share.shareOriginalLink,
                 shareStripSourceLine = share.shareStripSourceLine,
@@ -148,8 +165,10 @@ class HomeViewModel(
                 HomeUiState.Ready(
                     verbose = toggles.verbose,
                     filterAds = toggles.filterAds,
+                    filterSearchAds = toggles.filterSearchAds,
                     hideThreads = toggles.hideThreads,
                     expressiveLoadingIndicator = toggles.expressiveLoadingIndicator,
+                    amoledBlack = toggles.amoledBlack,
                     autoRecoveryOnUpdate = toggles.autoRecovery,
                     shareOriginalLink = toggles.shareOriginalLink,
                     shareStripSourceLine = toggles.shareStripSourceLine,
@@ -175,6 +194,9 @@ class HomeViewModel(
                 repo.save(SettingsPrefs.filterAds, value)
                 filterAdsFlow.value = value
             },
+            onFilterSearchAdsChange = { value ->
+                saveAndCloseGoogleApp(SettingsPrefs.filterSearchAds, filterSearchAdsFlow, value)
+            },
             onHideThreadsChange = { value ->
                 repo.save(SettingsPrefs.hideThreads, value)
                 hideThreadsFlow.value = value
@@ -199,6 +221,9 @@ class HomeViewModel(
                 }
             },
             onExpressiveLoadingIndicatorChange = ::setExpressiveLoadingIndicator,
+            onAmoledBlackChange = { value ->
+                saveAndCloseGoogleApp(SettingsPrefs.amoledBlack, amoledBlackFlow, value)
+            },
             onShareOriginalLinkChange = { value ->
                 repo.save(SettingsPrefs.shareOriginalLink, value)
                 shareOriginalLinkFlow.value = value
@@ -317,17 +342,33 @@ class HomeViewModel(
     }
 
     private fun setExpressiveLoadingIndicator(value: Boolean) {
-        if (expressiveLoadingIndicatorFlow.value == value) return
-        expressiveLoadingIndicatorFlow.value = value
+        saveAndCloseGoogleApp(
+            SettingsPrefs.expressiveLoadingIndicator,
+            expressiveLoadingIndicatorFlow,
+            value,
+        ) {
+            if (value && repo.readLastScan()?.targets?.refreshProgressMethod == null) {
+                if (transitionToManualScan()) runScanAndUpdate()
+                verifyFlow.first { it?.phase != VerifyPhase.Running }
+            }
+        }
+    }
+
+    private fun saveAndCloseGoogleApp(
+        spec: PrefSpec<Boolean>,
+        flow: MutableStateFlow<Boolean>,
+        value: Boolean,
+        beforeClose: suspend () -> Unit = {},
+    ) {
+        if (flow.value == value) return
+        flow.value = value
+        repo.save(spec, value, commit = true)
         viewModelScope.launch {
-            loadingIndicatorUpdateMutex.withLock {
+            googleAppCloseMutex.withLock {
+                if (flow.value != value) return@withLock
                 withContext(ioDispatcher) {
-                    repo.save(SettingsPrefs.expressiveLoadingIndicator, value, commit = true)
-                    if (value && repo.readLastScan()?.targets?.refreshProgressMethod == null) {
-                        if (transitionToManualScan()) runScanAndUpdate()
-                        verifyFlow.first { it?.phase != VerifyPhase.Running }
-                    }
-                    closeGoogleApp(failedMessage = R.string.loading_indicator_force_close_failed)
+                    beforeClose()
+                    closeGoogleApp(failedMessage = R.string.google_app_force_close_failed)
                 }
             }
         }
@@ -383,8 +424,10 @@ class HomeViewModel(
                 .getOrDefault(false)
         verboseFlow.value = repo.read(SettingsPrefs.verbose)
         filterAdsFlow.value = repo.read(SettingsPrefs.filterAds)
+        filterSearchAdsFlow.value = repo.read(SettingsPrefs.filterSearchAds)
         hideThreadsFlow.value = repo.read(SettingsPrefs.hideThreads)
         expressiveLoadingIndicatorFlow.value = repo.read(SettingsPrefs.expressiveLoadingIndicator)
+        amoledBlackFlow.value = repo.read(SettingsPrefs.amoledBlack)
         autoRecoveryFlow.value = repo.read(SettingsPrefs.autoRecoveryOnUpdate)
         shareOriginalLinkFlow.value = repo.read(SettingsPrefs.shareOriginalLink)
         shareStripSourceLineFlow.value = repo.read(SettingsPrefs.shareStripSourceLine)
@@ -571,8 +614,10 @@ class HomeViewModel(
 private data class Toggles(
     val verbose: Boolean,
     val filterAds: Boolean,
+    val filterSearchAds: Boolean,
     val hideThreads: Boolean,
     val expressiveLoadingIndicator: Boolean,
+    val amoledBlack: Boolean,
     val autoRecovery: Boolean,
     val shareOriginalLink: Boolean,
     val shareStripSourceLine: Boolean,
@@ -581,7 +626,13 @@ private data class Toggles(
 
 private data class FeedToggles(
     val filterAds: Boolean,
+    val filterSearchAds: Boolean,
     val hideThreads: Boolean,
+)
+
+private data class AppearanceToggles(
+    val expressiveLoadingIndicator: Boolean,
+    val amoledBlack: Boolean,
 )
 
 private data class ShareToggles(

@@ -7,11 +7,14 @@ import android.util.Log
 import eu.hxreborn.discoveradsfilter.discovery.DexKitCache
 import eu.hxreborn.discoveradsfilter.discovery.DexKitCache.isUsableHookCache
 import eu.hxreborn.discoveradsfilter.discovery.ResolvedTargets
+import eu.hxreborn.discoveradsfilter.hook.AmoledColorHook
+import eu.hxreborn.discoveradsfilter.hook.AmoledDoodleHook
 import eu.hxreborn.discoveradsfilter.hook.FeedContentStore
 import eu.hxreborn.discoveradsfilter.hook.FeedWindowHook
 import eu.hxreborn.discoveradsfilter.hook.HookRecovery
 import eu.hxreborn.discoveradsfilter.hook.HookToast
 import eu.hxreborn.discoveradsfilter.hook.LoadingIndicatorHook
+import eu.hxreborn.discoveradsfilter.hook.SearchPageHook
 import eu.hxreborn.discoveradsfilter.hook.ShareLinkHook
 import eu.hxreborn.discoveradsfilter.hook.StreamSliceFilterHook
 import eu.hxreborn.discoveradsfilter.hook.loadHookPrefs
@@ -221,8 +224,10 @@ class DiscoverAdsFilterModule : XposedModule() {
                 }
             }
 
+            val amoledBlack = SettingsPrefs.amoledBlack.read(prefs)
+            val filterSearchAds = SettingsPrefs.filterSearchAds.read(prefs)
             val hooks =
-                listOf(
+                listOfNotNull(
                     "StreamSliceFilterHook" to {
                         StreamSliceFilterHook.install(loader, prefs, targets, proc)
                     },
@@ -231,6 +236,10 @@ class DiscoverAdsFilterModule : XposedModule() {
                     "LoadingIndicatorHook" to {
                         LoadingIndicatorHook.install(loader, targets, ctx)
                     },
+                    ("SearchPageHook" to { SearchPageHook.install(filterSearchAds, amoledBlack) })
+                        .takeIf { filterSearchAds || amoledBlack },
+                    ("AmoledColorHook" to { AmoledColorHook.install() }).takeIf { amoledBlack },
+                    ("AmoledDoodleHook" to { AmoledDoodleHook.install() }).takeIf { amoledBlack },
                 )
             val failed =
                 hooks.mapNotNull { (name, install) ->

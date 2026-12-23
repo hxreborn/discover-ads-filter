@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.ShortText
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Forum
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhonelinkErase
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -70,7 +72,9 @@ import eu.hxreborn.discoveradsfilter.ui.util.shapeForPosition
 import eu.hxreborn.discoveradsfilter.ui.viewmodel.HomeViewModel
 import me.zhanghai.compose.preference.TextFieldPreference
 
-private const val FEED_ROW_COUNT = 4
+private const val FEED_ROW_COUNT = 3
+private const val SEARCH_ROW_COUNT = 1
+private const val APPEARANCE_ROW_COUNT = 2
 private const val SHARING_ROW_COUNT = 3
 private const val APP_ROW_COUNT = 4
 
@@ -191,15 +195,45 @@ private fun LazyListScope.dashboardReadyItems(
             modifier = Modifier.groupRow(2),
         )
     }
+
+    item(key = "search_header", contentType = "header") {
+        SectionHeader(stringResource(R.string.pref_category_search))
+    }
+    item(key = "filter_search_ads", contentType = "switch") {
+        SwitchRow(
+            shape = shapeForPosition(SEARCH_ROW_COUNT, 0),
+            icon = Icons.Outlined.SearchOff,
+            title = stringResource(R.string.pref_filter_search_ads_title),
+            summary = stringResource(R.string.pref_filter_search_ads_summary),
+            checked = ready.filterSearchAds,
+            onCheckedChange = actions.onFilterSearchAdsChange,
+            modifier = Modifier.groupRow(0),
+        )
+    }
+
+    item(key = "appearance_header", contentType = "header") {
+        SectionHeader(stringResource(R.string.pref_category_appearance))
+    }
+    item(key = "amoled_black", contentType = "switch") {
+        SwitchRow(
+            shape = shapeForPosition(APPEARANCE_ROW_COUNT, 0),
+            icon = Icons.Outlined.DarkMode,
+            title = stringResource(R.string.pref_amoled_black_title),
+            summary = stringResource(R.string.pref_amoled_black_summary),
+            checked = ready.amoledBlack,
+            onCheckedChange = actions.onAmoledBlackChange,
+            modifier = Modifier.groupRow(0),
+        )
+    }
     item(key = "expressive_loading_indicator", contentType = "switch") {
         SwitchRow(
-            shape = shapeForPosition(FEED_ROW_COUNT, 3),
+            shape = shapeForPosition(APPEARANCE_ROW_COUNT, 1),
             icon = Icons.Outlined.Refresh,
             title = stringResource(R.string.pref_expressive_loading_indicator_title),
             summary = stringResource(R.string.pref_expressive_loading_indicator_summary),
             checked = ready.expressiveLoadingIndicator,
             onCheckedChange = actions.onExpressiveLoadingIndicatorChange,
-            modifier = Modifier.groupRow(3),
+            modifier = Modifier.groupRow(1),
         )
     }
 
@@ -349,8 +383,10 @@ private val NoOpActions =
     HomeActions(
         onVerboseChange = {},
         onFilterAdsChange = {},
+        onFilterSearchAdsChange = {},
         onHideThreadsChange = {},
         onExpressiveLoadingIndicatorChange = {},
+        onAmoledBlackChange = {},
         onAutoRecoveryChange = {},
         onShareOriginalLinkChange = {},
         onShareStripSourceLineChange = {},

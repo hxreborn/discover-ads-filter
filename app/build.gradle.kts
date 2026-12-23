@@ -125,6 +125,7 @@ dependencies {
     // Root shell to force-stop AGSA after an update
     implementation(libs.libsu.core)
 
+    implementation(libs.androidx.webkit)
     implementation(libs.androidx.core)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
