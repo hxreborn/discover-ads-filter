@@ -80,6 +80,7 @@ commit_parsers = [
   { message = '^chore:\s*(prepare|bump|align|v?\d+\.\d+)', skip = true },
   { message = '^release:\s*(bump|prepare|v?\d+\.\d+)', skip = true },
   { message = '^chore\(changelog\)', skip = true },
+  { message = '^chore: refresh the contributors snapshot', skip = true },
   # Catch-all
   { message = ".*", group = "<!-- 99 -->Miscellaneous" },
 ]
