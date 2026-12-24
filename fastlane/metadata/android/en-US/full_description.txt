@@ -4,6 +4,7 @@ What it removes:
 
 - Sponsored cards and ads, dropped before they reach the feed
 - Sponsored results in Google search, inside the Google app
+- AI Overviews in Google search, with a switch that is off by default
 - Threads posts that Google mixes in with news articles
 - Clickbait, with your own filters. Hide stories by headline or source, plain text or regex, starting from the built-in clickbait presets
 - Google's share.google redirect links. Shared articles use their real link instead
