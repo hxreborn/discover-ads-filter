@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ShortText
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Build
@@ -73,7 +74,7 @@ import eu.hxreborn.discoveradsfilter.ui.viewmodel.HomeViewModel
 import me.zhanghai.compose.preference.TextFieldPreference
 
 private const val FEED_ROW_COUNT = 3
-private const val SEARCH_ROW_COUNT = 1
+private const val SEARCH_ROW_COUNT = 2
 private const val APPEARANCE_ROW_COUNT = 2
 private const val SHARING_ROW_COUNT = 3
 private const val APP_ROW_COUNT = 4
@@ -208,6 +209,17 @@ private fun LazyListScope.dashboardReadyItems(
             checked = ready.filterSearchAds,
             onCheckedChange = actions.onFilterSearchAdsChange,
             modifier = Modifier.groupRow(0),
+        )
+    }
+    item(key = "hide_ai_overviews", contentType = "switch") {
+        SwitchRow(
+            shape = shapeForPosition(SEARCH_ROW_COUNT, 1),
+            icon = Icons.Outlined.AutoAwesome,
+            title = stringResource(R.string.pref_hide_ai_overviews_title),
+            summary = stringResource(R.string.pref_hide_ai_overviews_summary),
+            checked = ready.hideAiOverviews,
+            onCheckedChange = actions.onHideAiOverviewsChange,
+            modifier = Modifier.groupRow(1),
         )
     }
 
@@ -384,6 +396,7 @@ private val NoOpActions =
         onVerboseChange = {},
         onFilterAdsChange = {},
         onFilterSearchAdsChange = {},
+        onHideAiOverviewsChange = {},
         onHideThreadsChange = {},
         onExpressiveLoadingIndicatorChange = {},
         onAmoledBlackChange = {},

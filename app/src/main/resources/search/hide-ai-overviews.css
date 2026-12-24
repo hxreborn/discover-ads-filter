@@ -1,0 +1,5 @@
+[data-cb-scope]:has([data-lfid]:not(.related-question-pair *)) { display: none !important; }
+#rso > :has(+ * [data-kpid] [data-lfid]:not(.related-question-pair *)) [data-prvwid="HEADER"]
+  > :has([role="heading"]:not([data-attrid])):has(+ * [data-attrid="title"]) {
+  display: none !important;
+}

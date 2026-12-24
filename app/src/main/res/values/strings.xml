@@ -130,6 +130,8 @@
     <string name="pref_category_search">Search</string>
     <string name="pref_filter_search_ads_title">Hide sponsored results</string>
     <string name="pref_filter_search_ads_summary">Removes ads from search results in the Google app. Force closes Google app to apply</string>
+    <string name="pref_hide_ai_overviews_title">Hide AI Overviews</string>
+    <string name="pref_hide_ai_overviews_summary">Removes the AI summary from search results in the Google app. Force closes Google app to apply</string>
     <string name="pref_category_appearance">Appearance</string>
     <string name="pref_amoled_black_title">AMOLED black theme</string>
     <string name="pref_amoled_black_summary">Pure black backgrounds when Google uses the dark theme. Force closes Google app to apply</string>

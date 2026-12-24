@@ -8,6 +8,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import eu.hxreborn.discoveradsfilter.module
 import eu.hxreborn.discoveradsfilter.util.Logger
+import org.json.JSONObject
 
 object SearchPageHook {
     private val ANY_ORIGIN = setOf("*")
@@ -17,12 +18,14 @@ object SearchPageHook {
 
     fun install(
         filterSearchAds: Boolean,
+        hideAiOverviews: Boolean,
         amoledBlack: Boolean,
     ): Boolean {
         val scripts =
             buildList {
-                if (filterSearchAds) add(readScript("hide-ads.js"))
-                if (amoledBlack) add(readScript("amoled.js"))
+                if (filterSearchAds) add(styleScript("hide-ads.css"))
+                if (hideAiOverviews) add(styleScript("hide-ai-overviews.css"))
+                if (amoledBlack) add(searchPageScript(readResource("amoled.js")))
             }
         WebView::class.java.constructors.forEach { module.deoptimize(it) }
         val constructor =
@@ -52,12 +55,18 @@ object SearchPageHook {
         scripts.forEach { WebViewCompat.addDocumentStartJavaScript(webView, it, ANY_ORIGIN) }
     }
 
-    private fun readScript(name: String): String {
+    private fun styleScript(styleSheet: String): String {
+        val css = JSONObject.quote(readResource(styleSheet))
+        return searchPageScript("const css = $css;\n${readResource("add-style.js")}")
+    }
+
+    private fun searchPageScript(body: String): String = "if ($IS_SEARCH_PAGE) {\n$body}"
+
+    private fun readResource(name: String): String {
         val resource =
             checkNotNull(SearchPageHook::class.java.getResourceAsStream("/search/$name")) {
-                "missing script $name"
+                "missing resource $name"
             }
-        val body = resource.bufferedReader().use { it.readText() }
-        return "if ($IS_SEARCH_PAGE) {\n$body}"
+        return resource.bufferedReader().use { it.readText() }
     }
 }

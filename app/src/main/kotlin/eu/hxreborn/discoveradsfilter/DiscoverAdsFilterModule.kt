@@ -226,6 +226,7 @@ class DiscoverAdsFilterModule : XposedModule() {
 
             val amoledBlack = SettingsPrefs.amoledBlack.read(prefs)
             val filterSearchAds = SettingsPrefs.filterSearchAds.read(prefs)
+            val hideAiOverviews = SettingsPrefs.hideAiOverviews.read(prefs)
             val hooks =
                 listOfNotNull(
                     "StreamSliceFilterHook" to {
@@ -236,8 +237,11 @@ class DiscoverAdsFilterModule : XposedModule() {
                     "LoadingIndicatorHook" to {
                         LoadingIndicatorHook.install(loader, targets, ctx)
                     },
-                    ("SearchPageHook" to { SearchPageHook.install(filterSearchAds, amoledBlack) })
-                        .takeIf { filterSearchAds || amoledBlack },
+                    (
+                        "SearchPageHook" to {
+                            SearchPageHook.install(filterSearchAds, hideAiOverviews, amoledBlack)
+                        }
+                    ).takeIf { filterSearchAds || hideAiOverviews || amoledBlack },
                     ("AmoledColorHook" to { AmoledColorHook.install() }).takeIf { amoledBlack },
                     ("AmoledDoodleHook" to { AmoledDoodleHook.install() }).takeIf { amoledBlack },
                 )

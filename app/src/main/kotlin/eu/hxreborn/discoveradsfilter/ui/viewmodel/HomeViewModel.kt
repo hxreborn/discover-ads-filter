@@ -66,6 +66,7 @@ class HomeViewModel(
     private val filterAdsFlow = MutableStateFlow(true)
     private val hideThreadsFlow = MutableStateFlow(true)
     private val filterSearchAdsFlow = MutableStateFlow(true)
+    private val hideAiOverviewsFlow = MutableStateFlow(false)
     private val expressiveLoadingIndicatorFlow = MutableStateFlow(false)
     private val amoledBlackFlow = MutableStateFlow(false)
     private val autoRecoveryFlow = MutableStateFlow(false)
@@ -116,9 +117,10 @@ class HomeViewModel(
         combine(
             filterAdsFlow,
             filterSearchAdsFlow,
+            hideAiOverviewsFlow,
             hideThreadsFlow,
-        ) { filterAds, filterSearchAds, hideThreads ->
-            FeedToggles(filterAds, filterSearchAds, hideThreads)
+        ) { filterAds, filterSearchAds, hideAiOverviews, hideThreads ->
+            FeedToggles(filterAds, filterSearchAds, hideAiOverviews, hideThreads)
         }
 
     private val appearanceTogglesFlow =
@@ -141,6 +143,7 @@ class HomeViewModel(
                 verbose = verbose,
                 filterAds = feed.filterAds,
                 filterSearchAds = feed.filterSearchAds,
+                hideAiOverviews = feed.hideAiOverviews,
                 hideThreads = feed.hideThreads,
                 expressiveLoadingIndicator = appearance.expressiveLoadingIndicator,
                 amoledBlack = appearance.amoledBlack,
@@ -166,6 +169,7 @@ class HomeViewModel(
                     verbose = toggles.verbose,
                     filterAds = toggles.filterAds,
                     filterSearchAds = toggles.filterSearchAds,
+                    hideAiOverviews = toggles.hideAiOverviews,
                     hideThreads = toggles.hideThreads,
                     expressiveLoadingIndicator = toggles.expressiveLoadingIndicator,
                     amoledBlack = toggles.amoledBlack,
@@ -196,6 +200,9 @@ class HomeViewModel(
             },
             onFilterSearchAdsChange = { value ->
                 saveAndCloseGoogleApp(SettingsPrefs.filterSearchAds, filterSearchAdsFlow, value)
+            },
+            onHideAiOverviewsChange = { value ->
+                saveAndCloseGoogleApp(SettingsPrefs.hideAiOverviews, hideAiOverviewsFlow, value)
             },
             onHideThreadsChange = { value ->
                 repo.save(SettingsPrefs.hideThreads, value)
@@ -425,6 +432,7 @@ class HomeViewModel(
         verboseFlow.value = repo.read(SettingsPrefs.verbose)
         filterAdsFlow.value = repo.read(SettingsPrefs.filterAds)
         filterSearchAdsFlow.value = repo.read(SettingsPrefs.filterSearchAds)
+        hideAiOverviewsFlow.value = repo.read(SettingsPrefs.hideAiOverviews)
         hideThreadsFlow.value = repo.read(SettingsPrefs.hideThreads)
         expressiveLoadingIndicatorFlow.value = repo.read(SettingsPrefs.expressiveLoadingIndicator)
         amoledBlackFlow.value = repo.read(SettingsPrefs.amoledBlack)
@@ -615,6 +623,7 @@ private data class Toggles(
     val verbose: Boolean,
     val filterAds: Boolean,
     val filterSearchAds: Boolean,
+    val hideAiOverviews: Boolean,
     val hideThreads: Boolean,
     val expressiveLoadingIndicator: Boolean,
     val amoledBlack: Boolean,
@@ -627,6 +636,7 @@ private data class Toggles(
 private data class FeedToggles(
     val filterAds: Boolean,
     val filterSearchAds: Boolean,
+    val hideAiOverviews: Boolean,
     val hideThreads: Boolean,
 )
 

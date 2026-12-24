@@ -9,6 +9,8 @@ object SettingsPrefs {
 
     val filterSearchAds = boolPref("filter_search_ads", true)
 
+    val hideAiOverviews = boolPref("hide_ai_overviews", false)
+
     val hideThreads = boolPref("hide_threads", true)
 
     val expressiveLoadingIndicator = boolPref("expressive_loading_indicator", false)
@@ -39,6 +41,7 @@ object SettingsPrefs {
             verbose,
             filterAds,
             filterSearchAds,
+            hideAiOverviews,
             hideThreads,
             expressiveLoadingIndicator,
             amoledBlack,
