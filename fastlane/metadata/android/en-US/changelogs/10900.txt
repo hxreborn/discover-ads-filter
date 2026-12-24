@@ -1,0 +1,3 @@
+- Sponsored results in Google search are hidden by default, with a switch to show them
+- New AMOLED black theme for the Google app, off by default, used when Google is in dark mode
+- Changing either switch force closes the Google app to apply it
