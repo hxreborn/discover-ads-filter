@@ -3,9 +3,12 @@ Discover Feed Filter cleans up Google Discover, the news feed on the Pixel Launc
 What it removes:
 
 - Sponsored cards and ads, dropped before they reach the feed
+- Sponsored results in Google search, inside the Google app
 - Threads posts that Google mixes in with news articles
 - Clickbait, with your own filters. Hide stories by headline or source, plain text or regex, starting from the built-in clickbait presets
 - Google's share.google redirect links. Shared articles use their real link instead
+
+An optional AMOLED theme turns the Google app's dark backgrounds pure black.
 
 The dashboard counts the ads and clickbait articles it has hidden. After a Google app update, open the app and rescan, or turn on auto-repair to handle it automatically with root.
 
