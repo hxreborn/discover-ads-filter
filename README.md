@@ -9,6 +9,8 @@
 
 <p>An Xposed module that removes ads, sponsored cards and clickbait from the Google Discover feed, in the Pixel Launcher -1 screen and inside the Google app itself. Hide stories by headline or source with your own filters, and share articles with their real link instead of Google's redirect.</p>
 
+<p><img src="https://raw.githubusercontent.com/hxreborn/discover-ads-filter/assets/showcase.gif" width="640" alt="Animated tour: sponsored cards and clickbait leave the Discover feed, custom filters, hidden Threads posts, real share links, Material 3 loading indicator and auto-repair"></p>
+
 
 <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
 <img src="https://img.shields.io/badge/libxposed-API_101%2B-ff69b4?style=for-the-badge" alt="libxposed API 101+">
