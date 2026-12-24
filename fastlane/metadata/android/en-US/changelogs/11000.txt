@@ -1,0 +1,4 @@
+- New switch to hide AI Overviews in Google search, off by default
+- New in 1.9.0: sponsored results in Google search are hidden by default, with a switch to show them
+- New in 1.9.0: AMOLED black theme for the Google app, off by default, used when Google is in dark mode
+- Changing any of these switches force closes the Google app to apply it
